@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="15" fill="#4338CA"/>
+  <!-- the diary page -->
+  <rect x="15" y="11" width="34" height="42" rx="4.5" fill="#FFFFFF"/>
+  <!-- written lines -->
+  <path d="M21 19.5h14M21 25.5h10" stroke="#C7CAF5" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- piano keys along the bottom of the page -->
+  <path d="M15 32.5h34" stroke="#4338CA" stroke-width="1.6"/>
+  <path d="M23.5 32.5V53M32 32.5V53M40.5 32.5V53" stroke="#4338CA" stroke-width="1.6"/>
+  <rect x="20.9" y="32.5" width="5.2" height="11.5" rx="1" fill="#26246B"/>
+  <rect x="29.4" y="32.5" width="5.2" height="11.5" rx="1" fill="#26246B"/>
+  <!-- bookmark ribbon -->
+  <path d="M40 9h6.5v15.5l-3.25-2.7L40 24.5z" fill="#E0A33B"/>
+</svg>

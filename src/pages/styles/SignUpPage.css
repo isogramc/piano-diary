@@ -1,0 +1,12 @@
+.auth-page { display: flex; justify-content: center; align-items: flex-start; padding-top: 3.5rem; }
+.auth-card { width: 100%; max-width: 440px; padding: 2rem; }
+.auth-card-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.auth-card-header h1 { font-size: 1.6rem; }
+.auth-card-header p { margin-top: 0.2rem; font-size: 0.92rem; }
+.auth-card h1 { font-size: 1.6rem; margin-bottom: 0.35rem; }
+.auth-card > p { margin-bottom: 1.25rem; }
+.auth-wide { width: 100%; }
+.confirm-card { text-align: left; }
+.confirm-card .confirm-icon { font-size: 2rem; display: block; margin-bottom: 0.75rem; }
+.confirm-card .row { margin-top: 0.5rem; }
+.confirm-card .alert { margin-top: 1rem; }
