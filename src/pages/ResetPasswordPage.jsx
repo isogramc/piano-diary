@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../context/auth.context';
 import './styles/SignUpPage.css';
@@ -13,14 +13,17 @@ function ResetPasswordPage({ onLogin }) {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const busy = useRef(false); // blocks a second click before React has re-rendered
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy.current) return;
     if (password !== confirm) {
       setError("The two passwords don't match.");
       return;
     }
+    busy.current = true;
     setError('');
     setSaving(true);
     try {
@@ -29,6 +32,7 @@ function ResetPasswordPage({ onLogin }) {
     } catch (err) {
       setError(err.message);
       setSaving(false);
+      busy.current = false;
     }
   };
 

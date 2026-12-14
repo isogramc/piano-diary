@@ -8,12 +8,14 @@ import { BackIcon, EditIcon } from '../components/Icons'
 import defaultSong from '../assets/default-song.svg'
 import { getSong, listTracks, errorMessage } from '../services/db'
 import { getPiano } from '../music/piano'
+import { useAuth } from '../context/auth.context'
 import './styles/ProfilePageKeys.css'
 
 const trackCountText = (count) => (count === 0 ? 'no tracks' : count === 1 ? '1 track' : `${count} tracks`);
 
 function ProfilePageKeys() {
   const { songId } = useParams();
+  const { user } = useAuth();
 
   const [song, setSong] = useState(null);
   const [tracks, setTracks] = useState([]);
@@ -56,6 +58,7 @@ function ProfilePageKeys() {
     );
   }
   if (!song) return <div className="page"><p className="muted">Loading…</p></div>;
+  const isOwner = song.userId === user?.id;
 
   return (
     <div className="page song-page">
@@ -69,10 +72,12 @@ function ProfilePageKeys() {
           {song.description && <p>{song.description}</p>}
           <div className="row">
             {song.genre && <span className="badge">{song.genre}</span>}
-            <span className="small muted track-count">You have recorded {trackCountText(tracks.length)} for {song.title}</span>
+            <span className="small muted track-count">
+              {isOwner ? `You have recorded ${trackCountText(tracks.length)} for ${song.title}` : 'Tracks on this song are private to its owner'}
+            </span>
           </div>
         </div>
-        {!showEdit && (
+        {isOwner && !showEdit && (
           <button className="btn btn-secondary song-hero-edit" onClick={() => setShowEdit(true)}>
             <EditIcon width={17} height={17} /> Edit song
           </button>

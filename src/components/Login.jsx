@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../context/auth.context";
+import { useCooldown, formatCountdown, EMAIL_COOLDOWN_SECONDS } from "../hooks/useCooldown";
+import Captcha, { captchaEnabled } from "./Captcha";
 import { CloseIcon } from "./Icons";
 import mark from "../assets/logo-mark.svg";
+
+const LOGIN_COOLDOWN_SECONDS = 60;
 
 // Login window, with a "forgot password" view.
 function Login({ setShowLogin }) {
@@ -12,42 +16,60 @@ function Login({ setShowLogin }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const busy = useRef(false); // blocks a second click before React has re-rendered
+  const captcha = useRef(null);
   const navigate = useNavigate();
+
+  const [loginWait, startLoginWait] = useCooldown("login");
+  const [resetWait, startResetWait] = useCooldown(`reset:${email.trim().toLowerCase()}`);
 
   const close = () => setShowLogin(false);
   const switchMode = (next) => {
     setMode(next);
     setError("");
+    setCaptchaToken("");
+  };
+  const needsCaptcha = captchaEnabled && !captchaToken;
+
+  // Runs one request at a time; always resets the single-use CAPTCHA afterwards.
+  const attempt = async (request, onRateLimit) => {
+    if (busy.current) return;
+    busy.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      await request();
+    } catch (err) {
+      setError(err.message);
+      if (err.rateLimited) onRateLimit();
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
+      captcha.current?.reset();
+    }
   };
 
-  const handleLogin = async (e) => {
+  const handleLogin = (e) => {
     e.preventDefault();
-    setError("");
-    setSubmitting(true);
-    try {
-      await login(email, password);
+    attempt(async () => {
+      await login(email, password, captchaToken);
       close();
       navigate("/profile");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+    }, () => startLoginWait(LOGIN_COOLDOWN_SECONDS));
   };
 
-  const handleReset = async (e) => {
+  const handleReset = (e) => {
     e.preventDefault();
-    setError("");
-    setSubmitting(true);
-    try {
-      await requestPasswordReset(email);
+    attempt(async () => {
+      await requestPasswordReset(email, captchaToken);
+      startResetWait(EMAIL_COOLDOWN_SECONDS);
       switchMode("sent");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+    }, () => startResetWait(EMAIL_COOLDOWN_SECONDS));
   };
+
+  const loginLabel = submitting ? "Logging in…" : loginWait ? `Try again in ${formatCountdown(loginWait)}` : "Log in";
+  const resetLabel = submitting ? "Sending…" : resetWait ? `Send again in ${formatCountdown(resetWait)}` : "Send reset link";
 
   return (
     <div className="modal-overlay" onClick={close}>
@@ -71,9 +93,10 @@ function Login({ setShowLogin }) {
                 </div>
                 <input id="login-password" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
               </div>
-              {error && <p className="alert error-message">{error}</p>}
-              <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
-                {submitting ? "Logging in…" : "Log in"}
+              <Captcha ref={captcha} action="login" onToken={setCaptchaToken} />
+              {error && <p className="alert error-message" role="alert">{error}</p>}
+              <button type="submit" className="btn btn-primary btn-lg" disabled={submitting || loginWait > 0 || needsCaptcha}>
+                {loginLabel}
               </button>
             </form>
             <p className="modal-footer">
@@ -91,9 +114,10 @@ function Login({ setShowLogin }) {
                 <label htmlFor="reset-email">Email</label>
                 <input id="reset-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required autoFocus />
               </div>
-              {error && <p className="alert error-message">{error}</p>}
-              <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
-                {submitting ? "Sending…" : "Send reset link"}
+              <Captcha ref={captcha} action="reset" onToken={setCaptchaToken} />
+              {error && <p className="alert error-message" role="alert">{error}</p>}
+              <button type="submit" className="btn btn-primary btn-lg" disabled={submitting || resetWait > 0 || needsCaptcha}>
+                {resetLabel}
               </button>
             </form>
             <p className="modal-footer">
@@ -109,7 +133,12 @@ function Login({ setShowLogin }) {
               If there&apos;s an account for <strong>{email}</strong>, we&apos;ve sent a link to reset your password.
               It can take a minute to arrive - check your spam folder too.
             </p>
-            <button className="btn btn-secondary btn-lg auth-wide" onClick={() => switchMode("login")}>Back to log in</button>
+            <div className="auth-form">
+              <button className="btn btn-secondary btn-lg" onClick={() => switchMode("forgot")} disabled={resetWait > 0}>
+                {resetWait ? `Send again in ${formatCountdown(resetWait)}` : "Send it again"}
+              </button>
+              <button className="btn btn-ghost" onClick={() => switchMode("login")}>Back to log in</button>
+            </div>
           </>
         )}
       </div>

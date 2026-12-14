@@ -235,3 +235,6 @@ a:hover { color: var(--accent-hover); text-decoration: underline; text-underline
 .field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .setup-notice { background: var(--ribbon-soft); border-bottom: 1px solid #f2dcae; color: #6b4605; padding: 0.6rem 1.5rem; font-size: 0.9rem; text-align: center; }
 .setup-notice code { font-size: 0.85em; background: #fff; padding: 0.05rem 0.3rem; border-radius: 4px; }
+.captcha { display: flex; flex-direction: column; gap: 0.5rem; }
+.captcha:empty { display: none; }
+.cooldown-note { font-size: 0.85rem; color: var(--text-muted); text-align: center; }

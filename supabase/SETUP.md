@@ -29,6 +29,28 @@ Supabase's built-in email sender is only meant for testing and sends just a few 
 hour. Before launching, set up your own email sender under **Authentication** > **Emails** >
 **SMTP Settings** (for example with Resend or Postmark).
 
+## 3b. Bot protection (CAPTCHA)
+Piano Diary supports Cloudflare Turnstile on sign-up, log-in, password reset and
+"resend email". Do these steps **in this order**, or logins stop working in between:
+
+1. Cloudflare dashboard (free account) > **Turnstile** > **Add widget**. Add the hostnames
+   `localhost` and your Netlify address (e.g. `piano-diary.netlify.app`). Choose **Managed**.
+   You get a **site key** and a **secret key**.
+2. Put the **site key** in `.env.local` as `VITE_TURNSTILE_SITE_KEY=...` and in Netlify's
+   environment variables, then redeploy. The forms now show the security check.
+3. Supabase > **Authentication** > **Attack Protection** (may be called "Bot and Abuse Protection"):
+   switch on **Enable Captcha protection**, provider **Turnstile**, and paste the **secret key**.
+
+From then on Supabase rejects sign-ups and log-ins without a valid check. To switch CAPTCHA off,
+reverse the order: turn it off in Supabase first, then remove the site key.
+
+## 3c. Email limits
+Supabase limits how often emails are sent (about one per address per minute, and only a few per
+hour in total with the built-in sender). Piano Diary shows a countdown on "Resend" and
+"Send reset link", and a "check your inbox, try again in a minute" message when the limit is hit.
+For real users, set up your own email sender (step 3) and raise the limits under
+**Authentication** > **Rate Limits**.
+
 ## 4. Connect the app
 1. In Supabase, open **Project Settings** > **API Keys** (or the **Connect** button) and copy:
    - the **Project URL**
