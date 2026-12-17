@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../context/auth.context';
 import { useCooldown, formatCountdown, EMAIL_COOLDOWN_SECONDS } from '../hooks/useCooldown';
@@ -25,7 +25,17 @@ function SignUpPage({ onLogin }) {
 
   const [emailWait, startEmailWait] = useCooldown(`signup:${email.trim().toLowerCase()}`);
   const needsCaptcha = captchaEnabled && !captchaToken;
-  const avatarUrl = email ? `https://robohash.org/${encodeURIComponent(email)}.png?size=200x200` : '';
+  // Robot avatar from robohash.org, picked from the email as it is typed.
+  // A short pause after typing avoids a new image request on every keystroke.
+  const [avatarUrl, setAvatarUrl] = useState('');
+  useEffect(() => {
+    const value = email.trim().toLowerCase();
+    const timer = setTimeout(
+      () => setAvatarUrl(value ? `https://robohash.org/${encodeURIComponent(value)}.png?size=200x200` : ''),
+      250
+    );
+    return () => clearTimeout(timer);
+  }, [email]);
 
   // One request at a time; the single-use CAPTCHA is reset afterwards.
   const attempt = async (request) => {
@@ -94,21 +104,24 @@ function SignUpPage({ onLogin }) {
   return (
     <div className="page auth-page signup-page">
       <div className="card auth-card">
-        <div className="auth-card-header">
-          <FallbackImage src={avatarUrl} fallback={defaultAvatar} className="avatar avatar-lg" />
-          <div>
-            <h1>Start your Piano Diary</h1>
-            <p>Your account comes with three example songs to explore.</p>
-          </div>
+        <div className="signup-intro">
+          <h1>Start your Piano Diary</h1>
+          <p>Your account comes with three example songs to explore.</p>
+        </div>
+        <div className="avatar-preview">
+          <FallbackImage src={avatarUrl} fallback={defaultAvatar} alt={avatarUrl ? 'Your robot avatar' : ''} />
+          <p className="small muted" aria-live="polite">
+            {avatarUrl ? 'Your robot avatar - it changes as you type your email.' : 'Type your email to get your robot avatar.'}
+          </p>
         </div>
         <form onSubmit={handleSignUp} className="auth-form signup-form">
           <div className="field">
-            <label htmlFor="su-name">Name</label>
-            <input id="su-name" className="input" type="text" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
-          </div>
-          <div className="field">
             <label htmlFor="su-email">Email</label>
             <input id="su-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          </div>
+          <div className="field">
+            <label htmlFor="su-name">Name</label>
+            <input id="su-name" className="input" type="text" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
           </div>
           <div className="field">
             <label htmlFor="su-password">Password</label>
